@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Polish Pharmaceutical Bulletins Search</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .controls {
+            padding: 20px 30px;
+            border-bottom: 1px solid #e0e0e0;
+            background: #fafafa;
+        }
+
+        .search-box {
+            display: grid;
+            gap: 15px;
+        }
+
+        .search-input-group {
+            position: relative;
+        }
+
+        input[type="search"] {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            transition: border-color 0.2s;
+        }
+
+        input[type="search"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-info {
+            font-size: 13px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .controls-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        select, input[type="text"] {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        select:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+        }
+
+        .columns-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        .column-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .column-checkbox input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .column-checkbox label {
+            margin: 0;
+            text-transform: none;
+            font-weight: normal;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .results-info {
+            padding: 15px 30px;
+            background: #f0f4ff;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .results-info strong {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            max-height: 700px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        thead {
+            position: sticky;
+            top: 0;
+            background: #f9f9f9;
+            border-bottom: 2px solid #e0e0e0;
+            z-index: 10;
+        }
+
+        th {
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #555;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        tr:hover {
+            background: #f9f9f9;
+        }
+
+        .highlight {
+            background: #fff3cd;
+            padding: 2px 4px;
+            border-radius: 2px;
+            font-weight: 500;
+        }
+
+        .no-results {
+            padding: 60px 30px;
+            text-align: center;
+            color: #999;
+        }
+
+        .no-results svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .loading {
+            padding: 40px;
+            text-align: center;
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        .error {
+            padding: 20px 30px;
+            background: #fee;
+            color: #c33;
+            border-left: 4px solid #c33;
+        }
+
+        .column-name {
+            font-size: 12px;
+            color: #999;
+            margin-top: 2px;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 20px;
+            }
+
+            .controls-row {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 8px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Pharmaceutical Bulletins Search</h1>
+            <p>Search and filter Polish pharmaceutical bulletin data in real-time</p>
+        </div>
+
+        <div class="controls">
+            <div class="search-box">
+                <div class="search-input-group">
+                    <input 
+                        type="search" 
+                        id="searchInput" 
+                        placeholder="Search by product name, GTIN, manufacturer, etc..." 
+                        autocomplete="off"
+                    >
+                    <div class="search-info" id="searchInfo"></div>
+                </div>
+            </div>
+
+            <div class="controls-row">
+                <div class="control-group">
+                    <label for="bulletinFilter">Bulletin</label>
+                    <select id="bulletinFilter">
+                        <option value="">All Bulletins</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="categoryFilter">Category (Kat. dost.)</label>
+                    <select id="categoryFilter">
+                        <option value="">All Categories</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="countryFilter">Country (Kraj wytw.)</label>
+                    <select id="countryFilter">
+                        <option value="">All Countries</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <label style="display: block; margin-bottom: 10px;">Display Columns</label>
+                <div class="columns-grid" id="columnSelector"></div>
+            </div>
+        </div>
+
+        <div class="results-info" id="resultsInfo" style="display: none;">
+            Showing <strong id="resultCount">0</strong> of <strong id="totalCount">0</strong> records
+        </div>
+
+        <div id="tableContainer">
+            <div class="loading">Loading data...</div>
+        </div>
+    </div>
+
+    <script>
+        class PharmaBulletinSearch {
+            constructor() {
+                this.data = [];
+                this.filteredData = [];
+                this.allColumns = [];
+                this.visibleColumns = [];
+                this.init();
+            }
+
+            async init() {
+                try {
+                    await this.loadData();
+                    this.setupUI();
+                    this.setupEventListeners();
+                    this.render();
+                } catch (error) {
+                    this.showError(error.message);
+                }
+            }
+
+            async loadData() {
+                const response = await fetch('bulletins.ndjson');
+                if (!response.ok) throw new Error('Failed to load bulletins.ndjson');
+                
+                const text = await response.text();
+                this.data = text
+                    .split('\n')
+                    .filter(line => line.trim())
+                    .map((line, idx) => {
+                        try {
+                            return JSON.parse(line);
+                        } catch (e) {
+                            console.error(`Error parsing line ${idx}:`, e);
+                            return null;
+                        }
+                    })
+                    .filter(item => item !== null);
+
+                if (this.data.length === 0) {
+                    throw new Error('No data found in bulletins.ndjson');
+                }
+
+                // Extract all unique column names
+                this.allColumns = [...new Set(
+                    this.data.flatMap(record => Object.keys(record))
+                )].sort();
+
+                // Default visible columns (customizable)
+                this.visibleColumns = [
+                    'biuletyn', 'lp', 'nazwa_produktu_leczniczego', 
+                    'kod_gtin', 'opakowanie', 'kat_dost', 'kraj_wytw'
+                ].filter(col => this.allColumns.includes(col));
+
+                this.filteredData = [...this.data];
+            }
+
+            setupUI() {
+                this.setupColumnSelector();
+                this.setupFilters();
+                this.updateResultsInfo();
+            }
+
+            setupColumnSelector() {
+                const container = document.getElementById('columnSelector');
+                container.innerHTML = this.allColumns.map(col => `
+                    <div class="column-checkbox">
+                        <input 
+                            type="checkbox" 
+                            id="col_${col}" 
+                            value="${col}"
+                            ${this.visibleColumns.includes(col) ? 'checked' : ''}
+                        >
+                        <label for="col_${col}">${col}</label>
+                    </div>
+                `).join('');
+
+                container.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+                    checkbox.addEventListener('change', (e) => {
+                        if (e.target.checked) {
+                            this.visibleColumns.push(e.target.value);
+                        } else {
+                            this.visibleColumns = this.visibleColumns.filter(c => c !== e.target.value);
+                        }
+                        this.visibleColumns.sort((a, b) => 
+                            this.allColumns.indexOf(a) - this.allColumns.indexOf(b)
+                        );
+                        this.render();
+                    });
+                });
+            }
+
+            setupFilters() {
+                const bulletins = [...new Set(this.data.map(r => r.biuletyn))].sort();
+                const categories = [...new Set(this.data.map(r => r.kat_dost).filter(Boolean))].sort();
+                const countries = [...new Set(this.data.map(r => r.kraj_wytw).filter(Boolean))].sort();
+
+                const bulletinSelect = document.getElementById('bulletinFilter');
+                bulletins.forEach(b => {
+                    const option = document.createElement('option');
+                    option.value = b;
+                    option.textContent = b;
+                    bulletinSelect.appendChild(option);
+                });
+
+                const categorySelect = document.getElementById('categoryFilter');
+                categories.forEach(c => {
+                    const option = document.createElement('option');
+                    option.value = c;
+                    option.textContent = c;
+                    categorySelect.appendChild(option);
+                });
+
+                const countrySelect = document.getElementById('countryFilter');
+                countries.forEach(c => {
+                    const option = document.createElement('option');
+                    option.value = c;
+                    option.textContent = c;
+                    countrySelect.appendChild(option);
+                });
+            }
+
+            setupEventListeners() {
+                document.getElementById('searchInput').addEventListener('input', (e) => {
+                    this.search(e.target.value.toLowerCase());
+                });
+
+                document.getElementById('bulletinFilter').addEventListener('change', () => this.applyFilters());
+                document.getElementById('categoryFilter').addEventListener('change', () => this.applyFilters());
+                document.getElementById('countryFilter').addEventListener('change', () => this.applyFilters());
+            }
+
+            search(query) {
+                if (!query) {
+                    this.applyFilters();
+                    return;
+                }
+
+                this.filteredData = this.data.filter(record => {
+                    return Object.values(record).some(value => 
+                        String(value).toLowerCase().includes(query)
+                    );
+                });
+
+                this.applyFilters();
+            }
+
+            applyFilters() {
+                const bulletinFilter = document.getElementById('bulletinFilter').value;
+                const categoryFilter = document.getElementById('categoryFilter').value;
+                const countryFilter = document.getElementById('countryFilter').value;
+
+                let searchResults = this.filteredData;
+
+                if (bulletinFilter) {
+                    searchResults = searchResults.filter(r => r.biuletyn === bulletinFilter);
+                }
+                if (categoryFilter) {
+                    searchResults = searchResults.filter(r => r.kat_dost === categoryFilter);
+                }
+                if (countryFilter) {
+                    searchResults = searchResults.filter(r => r.kraj_wytw === countryFilter);
+                }
+
+                this.filteredData = searchResults;
+                this.render();
+            }
+
+            render() {
+                const container = document.getElementById('tableContainer');
+
+                if (this.filteredData.length === 0) {
+                    container.innerHTML = `
+                        <div class="no-results">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                            <p>No records found</p>
+                            <p style="font-size: 12px; margin-top: 10px;">Try adjusting your search or filters</p>
+                        </div>
+                    `;
+                    this.updateResultsInfo();
+                    return;
+                }
+
+                const tableHTML = `
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    ${this.visibleColumns.map(col => `<th>${col}</th>`).join('')}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${this.filteredData.map(record => `
+                                    <tr>
+                                        ${this.visibleColumns.map(col => {
+                                            const value = record[col];
+                                            return `<td>${this
